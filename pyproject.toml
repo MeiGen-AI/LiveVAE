@@ -1,0 +1,35 @@
+[project]
+name = "livevae"
+version = "0.1.0"
+description = "LiveVAE: a streaming transformer video VAE (inference)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "torch==2.7.1",
+    "torchvision==0.22.1",
+    "natten==0.21.0+torch270cu126",
+    "triton==3.3.1",
+    "numpy>=1.26,<3",
+    "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+# FP8 execution through NVIDIA Transformer Engine; only configs with an `fp8` section need it.
+fp8 = ["transformer_engine[pytorch]==2.8.0", "setuptools", "wheel"]
+
+[tool.uv]
+package = false  # the repository is used in place (`uv run python infer.py ...`), not installed as a package
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+find-links = ["https://whl.natten.org"]  # pre-built NATTEN wheels
+# Transformer Engine's PyTorch extension is compiled from source and must be built against the installed torch.
+no-build-isolation-package = ["transformer-engine-torch"]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }

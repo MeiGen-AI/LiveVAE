@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.vscode/
+.venv/
+
+# Model weights (see the Weights section of the README)
+checkpoints/
+
+# Inference outputs
+outputs/
+*.mp4
+!demo/*.mp4
+*.pt
+
+# Local notes
+docs/feature-ledger/
