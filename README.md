@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="https://livevae.github.io/"><b>Project page</b></a> ·
-  Paper (coming soon) ·
+  <a href="https://arxiv.org/abs/2611.34912"><b>Paper</b></a> ·
   <a href="https://huggingface.co/MeiGen-AI/LiveVAE"><b>Models</b></a>
 </p>
 
@@ -40,10 +40,13 @@ In the MiniMax-H3 latent space, on one NVIDIA H100:
 - **5.2–6.2× faster encoding** than the official VAE.
 - **3.0–3.3× faster decoding**, with higher PSNR.
 - **Up to 13.4× faster end to end** with our inference optimizations, at almost no quality loss.
+- **Half the memory**: 4.4 GB against 8.8 GB at 480p, and 14.1 GB at 2160p.
+- **Trained at 480p and 720p, runs up to 2160p** without finetuning, with higher PSNR than the official VAE at every
+  resolution.
 
 **Contents:** [Method](#method) · [Speed](#speed) · [Results](#results) · [Installation](#installation) ·
 [Weights](#weights) · [Demo](#demo) · [Command line](#command-line) · [Python API](#python-api) ·
-[Generation pipelines](#using-livevae-in-a-generation-pipeline) · [FP8](#fp8) · [Citation](#citation)
+[Generation pipelines](#using-livevae-in-a-generation-pipeline) · [FP8](#fp8) · [Limitations](#limitations) · [Citation](#citation)
 
 ## Why a window is enough
 
@@ -115,7 +118,8 @@ encoder time.
 | Turbo-VAED | Decoder only | — | 708.7 | 1.5× | 34.37 |
 | **LiveVAE** | Encoder + decoder | 261.5 | 254.9 | **3.2×** | 36.24 |
 
-The 480p, 1080p and 2160p numbers are on the [project page](https://livevae.github.io/#speed). The 13.4× speedup of
+The 480p, 1080p and 2160p numbers are on the [project page](https://livevae.github.io/#speed) and in Table 1 of the
+[paper](https://arxiv.org/abs/2611.34912). The 13.4× speedup of
 LiveVAE-Opt is measured at 1080p.
 
 ## Results
@@ -142,6 +146,19 @@ same latents decoded by LiveVAE.
 <p align="center">
   <img src="assets/t2v_h3_fox.gif" width="100%" alt="Text to video: MiniMax-H3 decode and LiveVAE decode of the same latents">
 </p>
+
+**Generation quality.** Swapping in LiveVAE leaves generation scores close to the official VAE. Text to video
+uses frozen few-step DiTs (3-step FastWan2.2-TI2V-5B, 4-step MiniMax-H3 Turbo LoRA) on VBench-2.0, where LiveVAE
+replaces the decoder; reference to video uses MiniMax-H3 on CodeVideoBench, where LiveVAE replaces both the encoder
+and the decoder.
+
+| Task (benchmark) | Base model | Official VAE | LiveVAE |
+|---|---|---:|---:|
+| Text to video (VBench-2.0 total) | Wan2.2 | 0.582 | 0.581 |
+| Text to video (VBench-2.0 total) | MiniMax-H3 | 0.680 | 0.665 |
+| Reference to video (CodeVideoBench total) | MiniMax-H3 | 84.1 | 84.0 |
+
+The per-dimension scores are in Table 2 of the [paper](https://arxiv.org/abs/2611.34912).
 
 ## Installation
 
@@ -516,7 +533,8 @@ and loses quality in the other (PSNR at 832x480):
 | `checkpoints/h3_fp8` | about 1 dB below its FP8 result | **33.00** |
 
 Use each config with its own weights, and keep the `layers` lists of `h3_fp8.json` unchanged. On an H100, FP8 pays
-off from 1080p upwards; at 480p and 720p `h3.json` is faster (see [Benchmarks per config](#benchmarks-per-config)).
+off from 1080p upwards; at 480p and 720p `h3.json` is faster (see [Benchmarks per config](#benchmarks-per-config)). FP8 also
+adds 1.4–1.7 GB of peak memory.
 
 The Wan2.2 weights are provided to show that the architecture carries over to another base model; there is no
 FP8 version of them.
@@ -527,6 +545,8 @@ UltraVideo clips, H100, batch size 1. Quality is over 200 clips per resolution. 
 encode / decode one whole clip in streaming mode, after warm-up.
 These configs enable the fused attention kernels and region-wise compilation, so the times correspond to LiveVAE-Opt,
 not to the plain LiveVAE rows in [Speed](#speed).
+These are our own measurements, repeated separately from the runs in the [paper](https://arxiv.org/abs/2611.34912),
+so they can differ slightly from its tables; the differences are within run-to-run variation.
 
 **MiniMax-H3, `configs/h3.json`** (BF16, 22-frame clips)
 
@@ -592,6 +612,13 @@ degrades the output, so do not edit them.
 
 </details>
 
+## Limitations
+
+LiveVAE still has a perceptual quality gap to the official VAE. On MiniMax-H3 its PSNR is higher, but so is its
+LPIPS (0.054 against 0.041 at 480p, 0.034 against 0.029 at 2160p); on Wan2.2 its PSNR is 0.5–1.6 dB below the
+official VAE (1.4–2.2 dB on 89-frame clips). Fine detail can blur: dense texture, small text, small faces and fast motion are the hardest cases. In text to video on MiniMax-H3, VBench-2.0 Human
+Fidelity (0.784 against 0.830) and Physics (0.781 against 0.802) stay below the official decoder.
+
 ## License
 
 The code and the Wan2.2 weights (`wan2.2/`) are released under the Apache License 2.0, see [LICENSE](LICENSE).
@@ -618,9 +645,9 @@ territorial and use restrictions.
   author  = {An, Jiachen and Zhao, Sijie and Li, Le and Liu, Hongyu and Li, Zhiyuan and
              Yang, Tianyu and Kong, Xiaoyu and Cai, Xunliang and Zhang, Yong and
              Pun, Chi-Man and Wei, Xiaoming and Cun, Xiaodong},
-  journal = {arXiv preprint},
+  journal = {arXiv preprint arXiv:2611.34912},
   year    = {2026},
-  url     = {https://livevae.github.io/}
+  url     = {https://arxiv.org/abs/2611.34912}
 }
 ```
 
